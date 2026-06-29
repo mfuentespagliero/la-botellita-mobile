@@ -1,0 +1,1593 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#11100f" />
+    <meta name="color-scheme" content="dark" />
+    <title>La Botellita — Juego para fiestas</title>
+    <style>
+      :root {
+        --ink: #f7f2e8;
+        --muted: #a9a29a;
+        --bg: #11100f;
+        --panel: #1b1917;
+        --panel-2: #24211e;
+        --line: rgba(255, 255, 255, 0.09);
+        --orange: #ff6b35;
+        --orange-soft: #ffb08f;
+        --lime: #d8ff5f;
+        --purple: #a78bfa;
+        --danger: #ff7185;
+        --shadow: 0 20px 55px rgba(0, 0, 0, 0.35);
+        font-family: Inter, ui-rounded, "SF Pro Rounded", "Segoe UI", system-ui, sans-serif;
+      }
+
+      * {
+        box-sizing: border-box;
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      html,
+      body {
+        min-height: 100%;
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        overscroll-behavior: none;
+      }
+
+      body {
+        min-height: 100svh;
+        overflow-x: hidden;
+      }
+
+      button,
+      input {
+        font: inherit;
+      }
+
+      button {
+        color: inherit;
+      }
+
+      button:focus-visible,
+      input:focus-visible {
+        outline: 3px solid rgba(216, 255, 95, 0.55);
+        outline-offset: 3px;
+      }
+
+      .app {
+        position: relative;
+        width: 100%;
+        min-height: 100svh;
+        isolation: isolate;
+      }
+
+      .ambient {
+        position: fixed;
+        inset: 0;
+        z-index: -2;
+        pointer-events: none;
+        overflow: hidden;
+      }
+
+      .ambient::before,
+      .ambient::after {
+        content: "";
+        position: absolute;
+        width: 70vw;
+        height: 70vw;
+        max-width: 620px;
+        max-height: 620px;
+        border-radius: 50%;
+        filter: blur(100px);
+        opacity: 0.12;
+      }
+
+      .ambient::before {
+        top: -24vw;
+        right: -26vw;
+        background: var(--orange);
+      }
+
+      .ambient::after {
+        bottom: -34vw;
+        left: -30vw;
+        background: var(--purple);
+      }
+
+      .noise {
+        position: fixed;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+        opacity: 0.035;
+        background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+      }
+
+      .screen {
+        display: none;
+        width: min(100%, 540px);
+        min-height: 100svh;
+        margin: 0 auto;
+        padding: max(22px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
+      }
+
+      .screen.active {
+        display: flex;
+        animation: screen-in 0.45s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+      }
+
+      @keyframes screen-in {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+      }
+
+      .setup-screen {
+        flex-direction: column;
+      }
+
+      .eyebrow {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin: 5px 0 18px;
+        color: var(--lime);
+        font-size: 0.75rem;
+        font-weight: 800;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+      }
+
+      .eyebrow::before {
+        content: "";
+        width: 28px;
+        height: 2px;
+        border-radius: 99px;
+        background: currentColor;
+      }
+
+      h1,
+      h2,
+      p {
+        margin-top: 0;
+      }
+
+      .hero-title {
+        max-width: 420px;
+        margin-bottom: 12px;
+        font-size: clamp(3rem, 15vw, 5.4rem);
+        font-weight: 900;
+        line-height: 0.84;
+        letter-spacing: -0.07em;
+      }
+
+      .hero-title span {
+        display: block;
+        color: var(--orange);
+        font-family: Georgia, "Times New Roman", serif;
+        font-style: italic;
+        font-weight: 600;
+        letter-spacing: -0.06em;
+      }
+
+      .hero-copy {
+        max-width: 380px;
+        margin-bottom: 30px;
+        color: var(--muted);
+        font-size: 1rem;
+        line-height: 1.5;
+      }
+
+      .setup-card {
+        padding: 20px;
+        border: 1px solid var(--line);
+        border-radius: 26px;
+        background: linear-gradient(145deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.018));
+        box-shadow: var(--shadow);
+      }
+
+      .card-heading {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 16px;
+      }
+
+      .card-heading h2 {
+        margin-bottom: 4px;
+        font-size: 1.14rem;
+      }
+
+      .card-heading p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      .count-badge {
+        flex: 0 0 auto;
+        min-width: 42px;
+        padding: 7px 10px;
+        border-radius: 999px;
+        background: var(--lime);
+        color: #15170e;
+        font-size: 0.78rem;
+        font-weight: 900;
+        text-align: center;
+      }
+
+      .player-list {
+        display: grid;
+        gap: 10px;
+      }
+
+      .player-row {
+        display: grid;
+        grid-template-columns: 42px minmax(0, 1fr) 40px;
+        align-items: center;
+        gap: 10px;
+        animation: row-in 0.25s ease both;
+      }
+
+      @keyframes row-in {
+        from {
+          opacity: 0;
+          transform: translateY(-5px);
+        }
+      }
+
+      .player-dot {
+        display: grid;
+        width: 42px;
+        height: 42px;
+        place-items: center;
+        border-radius: 14px;
+        background: var(--avatar, var(--orange));
+        color: #17130f;
+        font-size: 0.86rem;
+        font-weight: 950;
+      }
+
+      .name-input {
+        width: 100%;
+        height: 44px;
+        padding: 0 14px;
+        border: 1px solid transparent;
+        border-radius: 14px;
+        background: rgba(255, 255, 255, 0.06);
+        color: var(--ink);
+        font-weight: 700;
+      }
+
+      .name-input::placeholder {
+        color: #6f6a65;
+      }
+
+      .name-input:focus {
+        border-color: rgba(216, 255, 95, 0.35);
+        background: rgba(255, 255, 255, 0.09);
+      }
+
+      .icon-button {
+        display: grid;
+        width: 40px;
+        height: 40px;
+        padding: 0;
+        place-items: center;
+        border: 0;
+        border-radius: 13px;
+        background: rgba(255, 255, 255, 0.055);
+        cursor: pointer;
+      }
+
+      .icon-button svg {
+        width: 19px;
+        height: 19px;
+      }
+
+      .icon-button:active {
+        transform: scale(0.92);
+      }
+
+      .remove-player {
+        color: #8e8882;
+      }
+
+      .remove-player:hover {
+        color: var(--danger);
+      }
+
+      .add-player {
+        width: 100%;
+        margin-top: 14px;
+        padding: 12px;
+        border: 1px dashed rgba(255, 255, 255, 0.18);
+        border-radius: 14px;
+        background: transparent;
+        color: var(--orange-soft);
+        font-weight: 800;
+        cursor: pointer;
+      }
+
+      .add-player:disabled {
+        opacity: 0.35;
+        cursor: default;
+      }
+
+      .primary-button {
+        position: relative;
+        display: flex;
+        width: 100%;
+        min-height: 58px;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        margin-top: 16px;
+        padding: 15px 20px;
+        overflow: hidden;
+        border: 0;
+        border-radius: 18px;
+        background: var(--orange);
+        color: #1b100b;
+        box-shadow: 0 14px 35px rgba(255, 107, 53, 0.22);
+        font-size: 1.03rem;
+        font-weight: 950;
+        cursor: pointer;
+      }
+
+      .primary-button::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(105deg, transparent 30%, rgba(255, 255, 255, 0.28), transparent 70%);
+        transform: translateX(-120%);
+        transition: transform 0.6s ease;
+      }
+
+      .primary-button:hover::after {
+        transform: translateX(120%);
+      }
+
+      .primary-button:active {
+        transform: scale(0.985);
+      }
+
+      .primary-button svg {
+        width: 21px;
+        height: 21px;
+      }
+
+      .error-message {
+        min-height: 19px;
+        margin: 10px 4px 0;
+        color: var(--danger);
+        font-size: 0.8rem;
+        font-weight: 700;
+      }
+
+      .responsible {
+        margin: auto 0 0;
+        padding-top: 24px;
+        color: #77716c;
+        font-size: 0.72rem;
+        line-height: 1.45;
+        text-align: center;
+      }
+
+      /* Game */
+      .game-screen {
+        flex-direction: column;
+        width: min(100%, 620px);
+        padding-right: 12px;
+        padding-left: 12px;
+      }
+
+      .game-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 0 6px;
+      }
+
+      .mini-brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+
+      .brand-mark {
+        position: relative;
+        width: 31px;
+        height: 38px;
+        border-radius: 8px 8px 13px 13px;
+        background: var(--orange);
+        transform: rotate(-12deg);
+      }
+
+      .brand-mark::before {
+        content: "";
+        position: absolute;
+        top: -7px;
+        left: 9px;
+        width: 13px;
+        height: 10px;
+        border-radius: 4px 4px 2px 2px;
+        background: var(--lime);
+      }
+
+      .mini-brand strong {
+        display: block;
+        font-size: 0.98rem;
+        line-height: 1;
+      }
+
+      .mini-brand span {
+        display: block;
+        margin-top: 4px;
+        color: var(--muted);
+        font-size: 0.7rem;
+      }
+
+      .header-actions {
+        display: flex;
+        gap: 7px;
+      }
+
+      .header-actions .icon-button {
+        border: 1px solid var(--line);
+        background: rgba(255, 255, 255, 0.035);
+      }
+
+      .header-actions .icon-button.off {
+        color: #6d6863;
+      }
+
+      .round-pill {
+        align-self: center;
+        margin-top: 14px;
+        padding: 7px 12px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        color: var(--muted);
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+      }
+
+      .arena-wrap {
+        display: grid;
+        flex: 1;
+        min-height: 390px;
+        place-items: center;
+        padding: 4px 0;
+      }
+
+      .arena {
+        --arena: min(89vw, 450px);
+        position: relative;
+        width: var(--arena);
+        height: var(--arena);
+        border: 1px solid rgba(255, 255, 255, 0.055);
+        border-radius: 50%;
+        background:
+          radial-gradient(circle at 50% 48%, rgba(255, 107, 53, 0.12), transparent 27%),
+          radial-gradient(circle, rgba(255, 255, 255, 0.025) 0 1px, transparent 1.5px);
+        background-size: auto, 18px 18px;
+      }
+
+      .arena::before,
+      .arena::after {
+        content: "";
+        position: absolute;
+        inset: 16%;
+        border: 1px dashed rgba(255, 255, 255, 0.06);
+        border-radius: 50%;
+      }
+
+      .arena::after {
+        inset: 34%;
+        border-style: solid;
+        border-color: rgba(255, 107, 53, 0.08);
+      }
+
+      .players-ring {
+        position: absolute;
+        inset: 0;
+        z-index: 2;
+      }
+
+      .arena-player {
+        --x: 0px;
+        --y: 0px;
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        display: flex;
+        width: 82px;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        transform: translate(calc(-50% + var(--x)), calc(-50% + var(--y)));
+        transition: filter 0.25s ease, opacity 0.25s ease;
+      }
+
+      .arena-player .avatar {
+        position: relative;
+        display: grid;
+        width: 42px;
+        height: 42px;
+        place-items: center;
+        border: 3px solid var(--bg);
+        border-radius: 15px;
+        background: var(--avatar);
+        color: #17130f;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 8px 18px rgba(0, 0, 0, 0.3);
+        font-size: 0.8rem;
+        font-weight: 950;
+        transition: transform 0.3s ease, box-shadow 0.3s ease;
+      }
+
+      .arena-player .player-label {
+        max-width: 80px;
+        padding: 3px 7px;
+        overflow: hidden;
+        border-radius: 7px;
+        background: rgba(17, 16, 15, 0.78);
+        font-size: 0.68rem;
+        font-weight: 800;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+
+      .arena-player.selected .avatar {
+        box-shadow: 0 0 0 3px var(--lime), 0 0 26px rgba(216, 255, 95, 0.55);
+        transform: scale(1.14) rotate(-4deg);
+      }
+
+      .arena-player.selected .avatar::after {
+        content: "★";
+        position: absolute;
+        top: -13px;
+        right: -10px;
+        display: grid;
+        width: 21px;
+        height: 21px;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--lime);
+        color: #16170e;
+        font-size: 0.62rem;
+      }
+
+      .arena.spinning .arena-player {
+        filter: saturate(0.65);
+        opacity: 0.72;
+      }
+
+      .bottle-button {
+        position: absolute;
+        z-index: 3;
+        top: 50%;
+        left: 50%;
+        display: grid;
+        width: 84px;
+        height: 168px;
+        padding: 0;
+        place-items: center;
+        border: 0;
+        background: transparent;
+        filter: drop-shadow(0 16px 18px rgba(0, 0, 0, 0.42));
+        transform: translate(-50%, -50%) rotate(var(--rotation, -12deg));
+        transform-origin: 50% 50%;
+        cursor: pointer;
+        will-change: transform;
+      }
+
+      .bottle-button.animating {
+        transition: transform 4.2s cubic-bezier(0.12, 0.66, 0.14, 1);
+      }
+
+      .bottle-button:active:not(:disabled) {
+        filter: drop-shadow(0 12px 14px rgba(0, 0, 0, 0.42)) brightness(1.08);
+      }
+
+      .bottle-button:disabled {
+        cursor: wait;
+      }
+
+      .bottle-svg {
+        width: 100%;
+        height: 100%;
+        overflow: visible;
+      }
+
+      .center-glow {
+        position: absolute;
+        z-index: 1;
+        top: 50%;
+        left: 50%;
+        width: 128px;
+        height: 128px;
+        border-radius: 50%;
+        background: radial-gradient(circle, rgba(255, 107, 53, 0.19), transparent 68%);
+        transform: translate(-50%, -50%);
+        animation: breathe 2.7s ease-in-out infinite;
+      }
+
+      @keyframes breathe {
+        50% {
+          transform: translate(-50%, -50%) scale(1.18);
+          opacity: 0.72;
+        }
+      }
+
+      .spin-zone {
+        padding: 0 6px;
+      }
+
+      .spin-button {
+        margin: 0;
+        background: var(--lime);
+        color: #15170d;
+        box-shadow: 0 14px 35px rgba(216, 255, 95, 0.14);
+      }
+
+      .spin-button:disabled {
+        opacity: 0.7;
+        cursor: wait;
+      }
+
+      .spin-hint {
+        margin: 10px 0 0;
+        color: #706b66;
+        font-size: 0.69rem;
+        text-align: center;
+      }
+
+      /* Result sheet */
+      .overlay {
+        position: fixed;
+        z-index: 20;
+        inset: 0;
+        display: flex;
+        align-items: flex-end;
+        justify-content: center;
+        padding: 16px 14px max(14px, env(safe-area-inset-bottom));
+        visibility: hidden;
+        background: rgba(7, 6, 6, 0.62);
+        opacity: 0;
+        backdrop-filter: blur(8px);
+        transition: opacity 0.25s ease, visibility 0.25s ease;
+      }
+
+      .overlay.open {
+        visibility: visible;
+        opacity: 1;
+      }
+
+      .result-sheet {
+        width: min(100%, 510px);
+        padding: 9px 20px 20px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 28px;
+        background: #201e1b;
+        box-shadow: 0 25px 90px rgba(0, 0, 0, 0.56);
+        transform: translateY(110%);
+        transition: transform 0.38s cubic-bezier(0.18, 0.88, 0.28, 1.1);
+      }
+
+      .overlay.open .result-sheet {
+        transform: translateY(0);
+      }
+
+      .sheet-handle {
+        width: 38px;
+        height: 4px;
+        margin: 0 auto 18px;
+        border-radius: 99px;
+        background: rgba(255, 255, 255, 0.16);
+      }
+
+      .winner-block {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin-bottom: 20px;
+      }
+
+      .winner-avatar {
+        display: grid;
+        width: 58px;
+        height: 58px;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 20px;
+        background: var(--avatar, var(--orange));
+        color: #18130f;
+        box-shadow: 0 0 0 4px rgba(255, 255, 255, 0.06);
+        font-size: 1rem;
+        font-weight: 950;
+        transform: rotate(-5deg);
+      }
+
+      .winner-copy .overline {
+        margin: 0 0 3px;
+        color: var(--lime);
+        font-size: 0.68rem;
+        font-weight: 900;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+      }
+
+      .winner-copy h2 {
+        margin: 0;
+        font-size: clamp(1.75rem, 8vw, 2.35rem);
+        line-height: 1;
+        letter-spacing: -0.04em;
+      }
+
+      .choice-prompt {
+        margin-bottom: 12px;
+        color: var(--muted);
+        font-size: 0.84rem;
+      }
+
+      .choice-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 9px;
+      }
+
+      .choice-button {
+        min-height: 84px;
+        padding: 10px 5px;
+        border: 1px solid var(--line);
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--ink);
+        cursor: pointer;
+      }
+
+      .choice-button .emoji {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 1.55rem;
+      }
+
+      .choice-button strong {
+        display: block;
+        font-size: 0.82rem;
+      }
+
+      .choice-button:active {
+        transform: scale(0.96);
+      }
+
+      .choice-button[data-type="truth"]:hover {
+        border-color: rgba(167, 139, 250, 0.65);
+        background: rgba(167, 139, 250, 0.09);
+      }
+
+      .choice-button[data-type="dare"]:hover {
+        border-color: rgba(255, 107, 53, 0.65);
+        background: rgba(255, 107, 53, 0.09);
+      }
+
+      .choice-button[data-type="sip"]:hover {
+        border-color: rgba(216, 255, 95, 0.65);
+        background: rgba(216, 255, 95, 0.08);
+      }
+
+      .challenge-card {
+        display: none;
+        min-height: 170px;
+        padding: 20px;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 21px;
+        background: linear-gradient(145deg, rgba(255, 107, 53, 0.13), rgba(167, 139, 250, 0.09));
+        animation: challenge-in 0.35s ease both;
+      }
+
+      .challenge-card.visible {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+      }
+
+      @keyframes challenge-in {
+        from {
+          opacity: 0;
+          transform: scale(0.96);
+        }
+      }
+
+      .challenge-type {
+        margin: 0 0 9px;
+        color: var(--orange-soft);
+        font-size: 0.68rem;
+        font-weight: 950;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+      }
+
+      .challenge-text {
+        margin: 0;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(1.23rem, 5.4vw, 1.7rem);
+        font-weight: 600;
+        line-height: 1.2;
+      }
+
+      .sheet-actions {
+        display: none;
+        grid-template-columns: 1fr 1.25fr;
+        gap: 9px;
+        margin-top: 12px;
+      }
+
+      .sheet-actions.visible {
+        display: grid;
+      }
+
+      .secondary-button,
+      .done-button {
+        min-height: 50px;
+        border: 0;
+        border-radius: 15px;
+        font-weight: 900;
+        cursor: pointer;
+      }
+
+      .secondary-button {
+        background: rgba(255, 255, 255, 0.07);
+        color: var(--ink);
+      }
+
+      .done-button {
+        background: var(--lime);
+        color: #16170e;
+      }
+
+      .toast {
+        position: fixed;
+        z-index: 40;
+        top: max(18px, env(safe-area-inset-top));
+        left: 50%;
+        width: max-content;
+        max-width: calc(100% - 32px);
+        padding: 11px 16px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: #292622;
+        box-shadow: var(--shadow);
+        color: var(--ink);
+        font-size: 0.78rem;
+        font-weight: 800;
+        opacity: 0;
+        transform: translate(-50%, -20px);
+        transition: 0.25s ease;
+        pointer-events: none;
+      }
+
+      .toast.show {
+        opacity: 1;
+        transform: translate(-50%, 0);
+      }
+
+      .confetti {
+        position: fixed;
+        z-index: 30;
+        top: -20px;
+        left: var(--left);
+        width: var(--size);
+        height: calc(var(--size) * 1.7);
+        border-radius: 2px;
+        background: var(--color);
+        opacity: 0;
+        animation: confetti-fall var(--duration) ease-out var(--delay) forwards;
+        pointer-events: none;
+      }
+
+      @keyframes confetti-fall {
+        8% {
+          opacity: 1;
+        }
+        to {
+          top: 65vh;
+          opacity: 0;
+          transform: translateX(var(--drift)) rotate(var(--turn));
+        }
+      }
+
+      @media (min-width: 700px) {
+        .overlay {
+          align-items: center;
+        }
+
+        .result-sheet {
+          border-radius: 30px;
+          transform: translateY(24px) scale(0.96);
+        }
+
+        .overlay.open .result-sheet {
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      @media (max-height: 720px) {
+        .game-screen {
+          padding-top: max(12px, env(safe-area-inset-top));
+        }
+
+        .arena-wrap {
+          min-height: 320px;
+        }
+
+        .arena {
+          --arena: min(75vh, 86vw, 390px);
+        }
+
+        .round-pill {
+          margin-top: 7px;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+          scroll-behavior: auto !important;
+          animation-duration: 0.01ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.01ms !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="ambient" aria-hidden="true"></div>
+    <div class="noise" aria-hidden="true"></div>
+
+    <main class="app">
+      <section class="screen setup-screen active" id="setupScreen" aria-labelledby="setupTitle" aria-hidden="false">
+        <p class="eyebrow">Esta noche se juega</p>
+        <h1 class="hero-title" id="setupTitle">La <span>Botellita</span></h1>
+        <p class="hero-copy">Junta a tu grupo, deja el celu al centro y que la botella decida quién sigue.</p>
+
+        <div class="setup-card">
+          <div class="card-heading">
+            <div>
+              <h2>¿Quiénes juegan?</h2>
+              <p>Agrega entre 2 y 8 personas.</p>
+            </div>
+            <span class="count-badge" id="playerCount">4/8</span>
+          </div>
+
+          <div class="player-list" id="playerList"></div>
+
+          <button class="add-player" id="addPlayer" type="button">＋ Agregar jugador</button>
+          <p class="error-message" id="setupError" role="alert"></p>
+        </div>
+
+        <button class="primary-button" id="startGame" type="button">
+          Empezar la ronda
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+            <path d="M5 12h14M13 6l6 6-6 6" />
+          </svg>
+        </button>
+
+        <p class="responsible">Que sea divertido para todos. Si hay alcohol, solo +18 y con responsabilidad; siempre puedes jugar sin beber.</p>
+      </section>
+
+      <section class="screen game-screen" id="gameScreen" aria-labelledby="gameTitle" aria-hidden="true">
+        <header class="game-header">
+          <div class="mini-brand">
+            <span class="brand-mark" aria-hidden="true"></span>
+            <div>
+              <strong id="gameTitle">La Botellita</strong>
+              <span id="gameSubtitle">4 jugadores</span>
+            </div>
+          </div>
+
+          <div class="header-actions">
+            <button class="icon-button" id="soundToggle" type="button" aria-label="Desactivar sonido" title="Sonido">
+              <svg class="sound-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M11 5 6 9H2v6h4l5 4V5Z" /><path d="M15 9a4 4 0 0 1 0 6M18 6a8 8 0 0 1 0 12" />
+              </svg>
+              <svg class="sound-off" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M11 5 6 9H2v6h4l5 4V5Z" /><path d="m22 9-6 6M16 9l6 6" />
+              </svg>
+            </button>
+            <button class="icon-button" id="editPlayers" type="button" aria-label="Editar jugadores" title="Editar jugadores">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                <path d="M12 20h9" /><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z" />
+              </svg>
+            </button>
+          </div>
+        </header>
+
+        <div class="round-pill" id="roundLabel">Primera ronda</div>
+
+        <div class="arena-wrap">
+          <div class="arena" id="arena">
+            <div class="players-ring" id="playersRing"></div>
+            <div class="center-glow" aria-hidden="true"></div>
+            <button class="bottle-button" id="bottle" type="button" aria-label="Girar la botella">
+              <svg class="bottle-svg" viewBox="0 0 100 220" aria-hidden="true">
+                <defs>
+                  <linearGradient id="glass" x1="0" x2="1">
+                    <stop offset="0" stop-color="#96d8a0" />
+                    <stop offset="0.42" stop-color="#3d855e" />
+                    <stop offset="0.7" stop-color="#1f5c43" />
+                    <stop offset="1" stop-color="#173c31" />
+                  </linearGradient>
+                  <linearGradient id="label" x1="0" y1="0" x2="1" y2="1">
+                    <stop stop-color="#fff1ce" />
+                    <stop offset="1" stop-color="#e8bd78" />
+                  </linearGradient>
+                </defs>
+                <ellipse cx="50" cy="202" rx="34" ry="10" fill="#091b16" opacity=".6" />
+                <path d="M38 13h24v36c0 9 6 15 13 23 9 10 13 26 13 45v69c0 13-11 22-24 24H36c-13-2-24-11-24-24v-69c0-19 4-35 13-45 7-8 13-14 13-23V13Z" fill="url(#glass)" stroke="#b3ebbd" stroke-opacity=".35" stroke-width="2" />
+                <path d="M38 14h24v14H38z" fill="#d8ff5f" />
+                <path d="M37 10h26v8H37z" rx="2" fill="#f0a43e" />
+                <path d="M24 74c-5 13-6 30-6 50v58c0 9 6 16 15 19" fill="none" stroke="#c6f4cd" stroke-width="5" stroke-linecap="round" opacity=".28" />
+                <path d="M13 116h75v49H13z" fill="url(#label)" />
+                <path d="M13 121h75M13 160h75" stroke="#b56a30" stroke-width="2" opacity=".55" />
+                <text x="50" y="139" text-anchor="middle" fill="#4a2517" font-family="Georgia,serif" font-size="10" font-weight="bold">LA</text>
+                <text x="50" y="153" text-anchor="middle" fill="#4a2517" font-family="Georgia,serif" font-size="11" font-weight="bold">BOTELLITA</text>
+                <path d="M69 79c8 11 11 25 11 41v55" fill="none" stroke="#d4f7d9" stroke-width="3" stroke-linecap="round" opacity=".18" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="spin-zone">
+          <button class="primary-button spin-button" id="spinButton" type="button">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
+              <path d="M20 11a8.1 8.1 0 1 0-2.2 5.5" /><path d="M20 4v7h-7" />
+            </svg>
+            <span>Girar la botella</span>
+          </button>
+          <p class="spin-hint">También puedes tocar la botella</p>
+        </div>
+      </section>
+    </main>
+
+    <div class="overlay" id="resultOverlay" aria-hidden="true">
+      <section class="result-sheet" role="dialog" aria-modal="true" aria-labelledby="winnerName">
+        <div class="sheet-handle" aria-hidden="true"></div>
+        <div class="winner-block">
+          <div class="winner-avatar" id="winnerAvatar">JM</div>
+          <div class="winner-copy">
+            <p class="overline">La botella eligió a</p>
+            <h2 id="winnerName">Jugador</h2>
+          </div>
+        </div>
+
+        <div id="choicesPanel">
+          <p class="choice-prompt">Elige tu destino:</p>
+          <div class="choice-grid">
+            <button class="choice-button" type="button" data-type="truth">
+              <span class="emoji" aria-hidden="true">👀</span>
+              <strong>Pregunta</strong>
+            </button>
+            <button class="choice-button" type="button" data-type="dare">
+              <span class="emoji" aria-hidden="true">🔥</span>
+              <strong>Reto</strong>
+            </button>
+            <button class="choice-button" type="button" data-type="sip">
+              <span class="emoji" aria-hidden="true">🥤</span>
+              <strong>Sorbito</strong>
+            </button>
+          </div>
+        </div>
+
+        <div class="challenge-card" id="challengeCard">
+          <p class="challenge-type" id="challengeType">Reto</p>
+          <p class="challenge-text" id="challengeText"></p>
+        </div>
+
+        <div class="sheet-actions" id="sheetActions">
+          <button class="secondary-button" id="anotherChallenge" type="button">Otro</button>
+          <button class="done-button" id="completeTurn" type="button">¡Listo! Siguiente</button>
+        </div>
+      </section>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (() => {
+        "use strict";
+
+        const COLORS = ["#ff8a5b", "#d8ff5f", "#a78bfa", "#64d8cb", "#ffd166", "#ff7aa2", "#7fb7ff", "#c4a484"];
+        const DEFAULT_PLAYERS = ["Marti", "Vale", "Nico", "Cami"];
+        const STORAGE_KEY = "la-botellita-state-v1";
+
+        const CHALLENGES = {
+          truth: [
+            "¿Cuál fue tu primera impresión de la persona que tienes a tu derecha?",
+            "¿Qué canción te sabes completa pero te da vergüenza admitirlo?",
+            "¿Cuál ha sido tu peor excusa para cancelar un panorama?",
+            "¿Quién de este grupo sobreviviría mejor a un apocalipsis y por qué?",
+            "¿Qué pequeña mentira dices más seguido?",
+            "¿Cuál es el mensaje más vergonzoso que mandaste por error?",
+            "¿Qué hábito raro haces cuando nadie te ve?",
+            "Si pudieras intercambiar vidas con alguien del grupo por un día, ¿con quién?",
+            "¿Cuál fue tu cita más incómoda?",
+            "¿Qué cosa infantil todavía disfrutas muchísimo?",
+            "¿Qué opinión impopular defenderías hasta el final?",
+            "¿Cuál es el último perfil que stalkeaste?",
+            "¿Qué talento inútil tienes?",
+            "¿A quién del grupo llamarías primero si estuvieras en problemas?",
+            "¿Cuál es tu red flag más honesta?"
+          ],
+          dare: [
+            "Imita a alguien del grupo hasta que adivinen quién es.",
+            "Habla con acento inventado hasta tu próximo turno.",
+            "Deja que el grupo elija una foto de tu galería para que expliques su historia.",
+            "Haz una pasarela dramática alrededor del grupo.",
+            "Canta el coro de una canción elegida por la persona de tu izquierda.",
+            "Cuenta un chiste. Si nadie se ríe, debes hacer una reverencia solemne.",
+            "Haz tu mejor baile durante 20 segundos, sin música.",
+            "Interpreta una escena de teleserie con la persona de tu derecha.",
+            "Describe a cada persona del grupo con una sola palabra.",
+            "Manda un audio diciendo «tengo una historia que contarte» a un contacto elegido al azar y no expliques nada por 5 minutos.",
+            "Deja que alguien del grupo te cambie el peinado.",
+            "Haz tres poses de modelo mientras el grupo te toma fotos.",
+            "Actúa como si hubieras ganado un premio y da tu discurso de agradecimiento.",
+            "Intenta tocarte la nariz con la lengua. Tienes tres intentos.",
+            "Recrea tu emoji favorito usando solo tu cara."
+          ],
+          sip: [
+            "Toma un sorbito. Puede ser de agua, bebida o lo que estés tomando.",
+            "Brinda por algo bueno que te pasó esta semana y toma un sorbito.",
+            "Quienes hayan llegado tarde hoy toman un sorbito contigo.",
+            "Elige a tu compañero de sorbito. ¡Salud!",
+            "Si alguna vez dijiste «ya voy saliendo» sin haber salido, toma un sorbito.",
+            "Todos los que tengan menos batería que tú toman un sorbito.",
+            "Toma un sorbito por cada mascota que tengas (máximo tres).",
+            "Piedra, papel o tijera con quien está a tu izquierda: quien pierde toma un sorbito.",
+            "Si hoy sacaste una selfie, toma un sorbito.",
+            "Reparte dos sorbitos como quieras. También pueden ser de agua.",
+            "Los que tengan algo de color negro toman un sorbito.",
+            "Nombra tres ciudades en cinco segundos o toma un sorbito.",
+            "Todos brindan por la amistad y toman un sorbito.",
+            "Si alguna vez te quedaste dormido viendo una película, toma un sorbito.",
+            "El grupo inventa una regla. Quien la rompa toma un sorbito."
+          ]
+        };
+
+        const $ = (selector, root = document) => root.querySelector(selector);
+        const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
+
+        const setupScreen = $("#setupScreen");
+        const gameScreen = $("#gameScreen");
+        const playerList = $("#playerList");
+        const playerCount = $("#playerCount");
+        const addPlayerButton = $("#addPlayer");
+        const setupError = $("#setupError");
+        const playersRing = $("#playersRing");
+        const arena = $("#arena");
+        const bottle = $("#bottle");
+        const spinButton = $("#spinButton");
+        const roundLabel = $("#roundLabel");
+        const resultOverlay = $("#resultOverlay");
+        const choicesPanel = $("#choicesPanel");
+        const challengeCard = $("#challengeCard");
+        const sheetActions = $("#sheetActions");
+        const soundToggle = $("#soundToggle");
+        const toast = $("#toast");
+
+        const saved = loadState();
+        let draftPlayers = saved.players?.length >= 2 ? [...saved.players] : [...DEFAULT_PLAYERS];
+        let players = [];
+        let round = 0;
+        let currentRotation = -12;
+        let lastWinner = -1;
+        let winnerIndex = -1;
+        let spinning = false;
+        let currentChallengeType = null;
+        let soundEnabled = saved.sound !== false;
+        let audioContext = null;
+        let toastTimer = null;
+
+        function loadState() {
+          try {
+            return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {};
+          } catch {
+            return {};
+          }
+        }
+
+        function saveState() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({ players: draftPlayers, sound: soundEnabled }));
+          } catch {
+            // The game still works when private browsing blocks storage.
+          }
+        }
+
+        function initials(name) {
+          const parts = name.trim().split(/\s+/).filter(Boolean);
+          if (!parts.length) return "?";
+          return (parts[0][0] + (parts[1]?.[0] || parts[0][1] || "")).toUpperCase();
+        }
+
+        function secureRandom(max) {
+          if (max <= 1) return 0;
+          if (window.crypto?.getRandomValues) {
+            const limit = Math.floor(0x100000000 / max) * max;
+            const values = new Uint32Array(1);
+            do window.crypto.getRandomValues(values); while (values[0] >= limit);
+            return values[0] % max;
+          }
+          return Math.floor(Math.random() * max);
+        }
+
+        function renderSetupPlayers() {
+          playerList.innerHTML = "";
+          draftPlayers.forEach((name, index) => {
+            const row = document.createElement("div");
+            row.className = "player-row";
+
+            const dot = document.createElement("span");
+            dot.className = "player-dot";
+            dot.style.setProperty("--avatar", COLORS[index]);
+            dot.textContent = initials(name || `J${index + 1}`);
+
+            const input = document.createElement("input");
+            input.className = "name-input";
+            input.type = "text";
+            input.maxLength = 18;
+            input.autocomplete = "off";
+            input.placeholder = `Jugador ${index + 1}`;
+            input.value = name;
+            input.setAttribute("aria-label", `Nombre del jugador ${index + 1}`);
+            input.addEventListener("input", () => {
+              draftPlayers[index] = input.value;
+              dot.textContent = initials(input.value || `J${index + 1}`);
+              setupError.textContent = "";
+              saveState();
+            });
+
+            const remove = document.createElement("button");
+            remove.type = "button";
+            remove.className = "icon-button remove-player";
+            remove.setAttribute("aria-label", `Eliminar jugador ${index + 1}`);
+            remove.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v5M14 11v5"/></svg>';
+            remove.addEventListener("click", () => removePlayer(index));
+
+            row.append(dot, input, remove);
+            playerList.append(row);
+          });
+
+          playerCount.textContent = `${draftPlayers.length}/8`;
+          addPlayerButton.disabled = draftPlayers.length >= 8;
+          $$(".remove-player", playerList).forEach((button) => {
+            button.disabled = draftPlayers.length <= 2;
+            button.style.opacity = draftPlayers.length <= 2 ? "0.25" : "1";
+          });
+        }
+
+        function removePlayer(index) {
+          if (draftPlayers.length <= 2) {
+            showToast("Necesitas al menos 2 jugadores");
+            return;
+          }
+          draftPlayers.splice(index, 1);
+          renderSetupPlayers();
+          saveState();
+        }
+
+        function addPlayer() {
+          if (draftPlayers.length >= 8) return;
+          draftPlayers.push("");
+          renderSetupPlayers();
+          const inputs = $$(".name-input", playerList);
+          inputs.at(-1)?.focus();
+        }
+
+        function validatePlayers() {
+          const cleaned = draftPlayers.map((name) => name.trim());
+          if (cleaned.some((name) => !name)) {
+            setupError.textContent = "Ponle un nombre a cada jugador para continuar.";
+            const firstEmpty = $$(".name-input", playerList).find((input) => !input.value.trim());
+            firstEmpty?.focus();
+            return null;
+          }
+          const normalized = cleaned.map((name) => name.toLocaleLowerCase("es"));
+          if (new Set(normalized).size !== normalized.length) {
+            setupError.textContent = "Hay nombres repetidos. Usa nombres distintos.";
+            return null;
+          }
+          return cleaned;
+        }
+
+        function startGame() {
+          const validPlayers = validatePlayers();
+          if (!validPlayers) return;
+
+          draftPlayers = validPlayers;
+          players = [...validPlayers];
+          round = 0;
+          lastWinner = -1;
+          winnerIndex = -1;
+          currentRotation = -12;
+          bottle.classList.remove("animating");
+          bottle.style.setProperty("--rotation", `${currentRotation}deg`);
+          saveState();
+          renderArenaPlayers();
+          updateRound();
+          $("#gameSubtitle").textContent = `${players.length} jugadores`;
+          setupScreen.classList.remove("active");
+          gameScreen.classList.add("active");
+          gameScreen.setAttribute("aria-hidden", "false");
+          setupScreen.setAttribute("aria-hidden", "true");
+        }
+
+        function renderArenaPlayers() {
+          playersRing.innerHTML = "";
+          const arenaSize = arena.getBoundingClientRect().width || Math.min(innerWidth * 0.89, 450);
+          const radius = arenaSize * 0.405;
+
+          players.forEach((name, index) => {
+            const angle = (-90 + (360 * index) / players.length) * (Math.PI / 180);
+            const player = document.createElement("div");
+            player.className = "arena-player";
+            player.dataset.index = index;
+            player.style.setProperty("--x", `${Math.cos(angle) * radius}px`);
+            player.style.setProperty("--y", `${Math.sin(angle) * radius}px`);
+            player.style.setProperty("--avatar", COLORS[index]);
+
+            const avatar = document.createElement("span");
+            avatar.className = "avatar";
+            avatar.textContent = initials(name);
+
+            const label = document.createElement("span");
+            label.className = "player-label";
+            label.textContent = name;
+
+            player.append(avatar, label);
+            playersRing.append(player);
+          });
+        }
+
+        function updateRound() {
+          if (round === 0) roundLabel.textContent = "Primera ronda";
+          else roundLabel.textContent = `Giro ${round + 1}`;
+        }
+
+        function pickWinner() {
+          if (players.length <= 1) return 0;
+          let picked = secureRandom(players.length);
+          let guard = 0;
+          while (picked === lastWinner && guard < 20) {
+            picked = secureRandom(players.length);
+            guard++;
+          }
+          return picked;
+        }
+
+        function spin() {
+          if (spinning || !players.length) return;
+          spinning = true;
+          winnerIndex = pickWinner();
+          $$(".arena-player", playersRing).forEach((player) => player.classList.remove("selected"));
+
+          const target = (360 * winnerIndex) / players.length;
+          const normalizedCurrent = ((currentRotation % 360) + 360) % 360;
+          const delta = (target - normalizedCurrent + 360) % 360;
+          const fullTurns = 5 + secureRandom(3);
+          currentRotation += fullTurns * 360 + delta;
+
+          bottle.classList.add("animating");
+          bottle.style.setProperty("--rotation", `${currentRotation}deg`);
+          bottle.disabled = true;
+          spinButton.disabled = true;
+          $("span", spinButton).textContent = "Girando…";
+          arena.classList.add("spinning");
+          playSpinSound();
+          vibrate([18, 40, 18]);
+
+          window.setTimeout(finishSpin, prefersReducedMotion() ? 50 : 4250);
+        }
+
+        function finishSpin() {
+          spinning = false;
+          bottle.disabled = false;
+          spinButton.disabled = false;
+          $("span", spinButton).textContent = "Girar la botella";
+          arena.classList.remove("spinning");
+          const winner = $(`.arena-player[data-index="${winnerIndex}"]`, playersRing);
+          winner?.classList.add("selected");
+          lastWinner = winnerIndex;
+          round++;
+          updateRound();
+          playWinSound();
+          vibrate([40, 45, 80]);
+          burstConfetti();
+          window.setTimeout(openResult, prefersReducedMotion() ? 10 : 420);
+        }
+
+        function openResult() {
+          const name = players[winnerIndex];
+          $("#winnerName").textContent = name;
+          $("#winnerAvatar").textContent = initials(name);
+          $("#winnerAvatar").style.setProperty("--avatar", COLORS[winnerIndex]);
+          choicesPanel.style.display = "block";
+          challengeCard.classList.remove("visible");
+          sheetActions.classList.remove("visible");
+          currentChallengeType = null;
+          resultOverlay.classList.add("open");
+          resultOverlay.setAttribute("aria-hidden", "false");
+          document.body.style.overflow = "hidden";
+          window.setTimeout(() => $(".choice-button", resultOverlay)?.focus(), 220);
+        }
+
+        function showChallenge(type) {
+          currentChallengeType = type;
+          const labels = { truth: "Pregunta", dare: "Reto", sip: "Sorbito" };
+          const items = CHALLENGES[type];
+          const previous = $("#challengeText").textContent;
+          let prompt = items[secureRandom(items.length)];
+          let guard = 0;
+          while (prompt === previous && guard < 10) {
+            prompt = items[secureRandom(items.length)];
+            guard++;
+          }
+
+          $("#challengeType").textContent = labels[type];
+          $("#challengeText").textContent = prompt;
+          choicesPanel.style.display = "none";
+          challengeCard.classList.remove("visible");
+          void challengeCard.offsetWidth;
+          challengeCard.classList.add("visible");
+          sheetActions.classList.add("visible");
+          playPopSound();
+          vibrate(25);
+          $("#completeTurn").focus();
+        }
+
+        function closeResult() {
+          resultOverlay.classList.remove("open");
+          resultOverlay.setAttribute("aria-hidden", "true");
+          document.body.style.overflow = "";
+          window.setTimeout(() => spinButton.focus(), 220);
+        }
+
+        function editPlayers() {
+          if (spinning) return;
+          closeResult();
+          draftPlayers = [...players];
+          renderSetupPlayers();
+          gameScreen.classList.remove("active");
+          setupScreen.classList.add("active");
+          gameScreen.setAttribute("aria-hidden", "true");
+          setupScreen.setAttribute("aria-hidden", "false");
+          setupError.textContent = "";
+        }
+
+        function toggleSound() {
+          soundEnabled = !soundEnabled;
+          soundToggle.classList.toggle("off", !soundEnabled);
+          $(".sound-on", soundToggle).style.display = soundEnabled ? "block" : "none";
+          $(".sound-off", soundToggle).style.display = soundEnabled ? "none" : "block";
+          soundToggle.setAttribute("aria-label", soundEnabled ? "Desactivar sonido" : "Activar sonido");
+          saveState();
+          if (soundEnabled) playPopSound();
+          showToast(soundEnabled ? "Sonido activado" : "Sonido desactivado");
+        }
+
+        function getAudioContext() {
+          if (!soundEnabled) return null;
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return null;
+          audioContext ||= new AudioCtx();
+          if (audioContext.state === "suspended") audioContext.resume();
+          return audioContext;
+        }
+
+        function tone(frequency, start, duration, volume = 0.03, type = "sine") {
+          const context = getAudioContext();
+          if (!context) return;
+          const oscillator = context.createOscillator();
+          const gain = context.createGain();
+          oscillator.type = type;
+          oscillator.frequency.setValueAtTime(frequency, context.currentTime + start);
+          gain.gain.setValueAtTime(0.0001, context.currentTime + start);
+          gain.gain.exponentialRampToValueAtTime(volume, context.currentTime + start + 0.01);
+          gain.gain.exponentialRampToValueAtTime(0.0001, context.currentTime + start + duration);
+          oscillator.connect(gain).connect(context.destination);
+          oscillator.start(context.currentTime + start);
+          oscillator.stop(context.currentTime + start + duration + 0.03);
+        }
+
+        function playSpinSound() {
+          if (!soundEnabled) return;
+          [0, 0.08, 0.18, 0.31, 0.47, 0.67, 0.91, 1.2].forEach((time, index) => {
+            tone(210 + index * 18, time, 0.05, 0.016, "triangle");
+          });
+        }
+
+        function playWinSound() {
+          if (!soundEnabled) return;
+          tone(392, 0, 0.17, 0.035, "sine");
+          tone(523.25, 0.11, 0.21, 0.035, "sine");
+          tone(659.25, 0.23, 0.3, 0.04, "sine");
+        }
+
+        function playPopSound() {
+          tone(480, 0, 0.08, 0.025, "sine");
+        }
+
+        function vibrate(pattern) {
+          if (navigator.vibrate) navigator.vibrate(pattern);
+        }
+
+        function prefersReducedMotion() {
+          return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        }
+
+        function burstConfetti() {
+          if (prefersReducedMotion()) return;
+          const colors = ["#ff6b35", "#d8ff5f", "#a78bfa", "#64d8cb", "#ffd166"];
+          for (let i = 0; i < 26; i++) {
+            const piece = document.createElement("i");
+            piece.className = "confetti";
+            piece.style.setProperty("--left", `${20 + secureRandom(61)}%`);
+            piece.style.setProperty("--size", `${5 + secureRandom(6)}px`);
+            piece.style.setProperty("--color", colors[secureRandom(colors.length)]);
+            piece.style.setProperty("--duration", `${900 + secureRandom(700)}ms`);
+            piece.style.setProperty("--delay", `${secureRandom(250)}ms`);
+            piece.style.setProperty("--drift", `${-100 + secureRandom(201)}px`);
+            piece.style.setProperty("--turn", `${-400 + secureRandom(801)}deg`);
+            document.body.append(piece);
+            window.setTimeout(() => piece.remove(), 1900);
+          }
+        }
+
+        function showToast(message) {
+          toast.textContent = message;
+          toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(() => toast.classList.remove("show"), 1800);
+        }
+
+        addPlayerButton.addEventListener("click", addPlayer);
+        $("#startGame").addEventListener("click", startGame);
+        $("#editPlayers").addEventListener("click", editPlayers);
+        soundToggle.addEventListener("click", toggleSound);
+        spinButton.addEventListener("click", spin);
+        bottle.addEventListener("click", spin);
+        $$(".choice-button").forEach((button) => button.addEventListener("click", () => showChallenge(button.dataset.type)));
+        $("#anotherChallenge").addEventListener("click", () => showChallenge(currentChallengeType));
+        $("#completeTurn").addEventListener("click", closeResult);
+
+        window.addEventListener("resize", () => {
+          if (gameScreen.classList.contains("active") && !spinning) renderArenaPlayers();
+        });
+
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && resultOverlay.classList.contains("open") && currentChallengeType) closeResult();
+          if ((event.key === " " || event.key === "Enter") && gameScreen.classList.contains("active") && document.activeElement === document.body) {
+            event.preventDefault();
+            spin();
+          }
+        });
+
+        renderSetupPlayers();
+        soundToggle.classList.toggle("off", !soundEnabled);
+        $(".sound-on", soundToggle).style.display = soundEnabled ? "block" : "none";
+        $(".sound-off", soundToggle).style.display = soundEnabled ? "none" : "block";
+      })();
+    </script>
+  </body>
+</html>
